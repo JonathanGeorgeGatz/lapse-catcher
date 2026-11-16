@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Lapse Catcher</title>
+<style>
+:root{--ink:#262B28;--dim:#6A7370;--line:#D8D6CE;--paper:#F4F4EF;--panel:#FFFFFF;--acc:#2E6B4F;--sig:#8A4E9E;--warn:#A4312A;--amber:#9A6A12;--ok:#2E6B4F;
+--mono:"SF Mono",Menlo,Consolas,monospace;--sans:-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);padding:26px 30px 60px}
+h1{font-size:26px;letter-spacing:-.01em}
+h1 small{font-size:14px;color:var(--dim);font-weight:400;margin-left:10px}
+.sub{color:var(--dim);font-size:14px;margin:4px 0 16px}
+#banner{display:none;background:var(--warn);color:#fff;font-weight:800;font-size:19px;padding:12px 18px;border-radius:10px;margin:0 0 16px}
+.paste{margin-bottom:14px}
+textarea{width:100%;height:130px;font:12px/1.4 var(--mono);border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);color:var(--ink)}
+label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:5px}
+.bar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
+.bar .f{display:flex;flex-direction:column;gap:5px}
+input[type=number]{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:88px}
+input[type=text].dt{font:15px var(--mono);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:132px}
+button{font:15px/1 var(--sans);font-weight:700;padding:11px 20px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+#fict{display:none;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--sig);border:1px solid var(--sig);border-radius:7px;padding:4px 10px}
+#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0 20px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.tile .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.tile .v{font-size:29px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums;padding:2px 0}
+.tile .s{font-size:12px;color:var(--dim);margin-top:3px}
+.tile.warn .v{color:var(--warn)} .tile.red .v{color:#B4651A} .tile.acc .v{color:var(--acc)} .tile.sig .v{color:var(--sig)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+section h2{font-size:17px;margin-bottom:4px}
+section .why{font-size:13px;color:var(--dim);margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);text-align:left;padding:5px 8px;border-bottom:2px solid var(--line)}
+td{padding:6px 8px;border-top:1px solid #ECEAE2;font-variant-numeric:tabular-nums;vertical-align:top}
+td.n,th.n{text-align:right}
+.chip{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;border-radius:6px;padding:2px 7px}
+.chip.LAPSED{color:#fff;background:var(--warn)}
+.chip.GRACE{color:#fff;background:var(--sig)}
+.chip.RED{color:#fff;background:#B4651A}
+.chip.AMBER{color:#5d400b;background:#F0DFB4}
+.chip.OK{color:#fff;background:var(--ok)}
+#recon{font:13.5px/1.7 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+#recon .ok{color:var(--ok);font-weight:700} #recon .bad{color:var(--warn);font-weight:700}
+footer{margin-top:24px;font-size:12.5px;color:var(--dim)}
+@media (max-width:900px){#tiles{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
+<h1>The Lapse Catcher <small>every license, card and permit — against the calendar</small></h1>
+<div class="sub">Everything runs in this page. Nothing you paste leaves your machine. One line per credential — who holds it, what it is, when it expires. <span id="fict">fictional sample data</span></div>
+<div id="banner"></div>
+<div class="paste"><label>roster (CSV: Holder, Credential, Expires &mdash; Expires as YYYY-MM-DD)</label><textarea id="csv" spellcheck="false"></textarea></div>
+<div class="bar">
+  <button id="sample">Load the sample company</button>
+  <button id="go" class="primary">Catch the lapses</button>
+  <div class="f"><label for="s_asof">audit date (YYYY-MM-DD)</label><input id="s_asof" type="text" class="dt" value=""></div>
+  <div class="f"><label for="s_red">renew now (days)</label><input id="s_red" type="number" value="30" min="0" step="1"></div>
+  <div class="f"><label for="s_amber">watch window (days)</label><input id="s_amber" type="number" value="60" min="1" step="1"></div>
+  <div class="f"><label for="s_grace">grace (days past expiry)</label><input id="s_grace" type="number" value="0" min="0" step="1"></div>
+  <button id="dl">Download the audit (CSV)</button>
+</div>
+<div id="out" style="display:none">
+<div id="tiles">
+  <div class="tile warn"><div class="k">Lapsed right now</div><div class="v" id="t_lap">&mdash;</div><div class="s" id="t_lap_s"></div></div>
+  <div class="tile red"><div class="k">Renew now</div><div class="v" id="t_red">&mdash;</div><div class="s" id="t_red_s"></div></div>
+  <div class="tile sig"><div class="k">Coming up</div><div class="v" id="t_amb">&mdash;</div><div class="s" id="t_amb_s"></div></div>
+  <div class="tile acc"><div class="k">Renewals in 90 days</div><div class="v" id="t_cal">&mdash;</div><div class="s" id="t_cal_s"></div></div>
+</div>
+<section><h2>Every current credential</h2>
+<div class="why" id="itemswhy"></div>
+<table><thead><tr><th>Holder</th><th>Credential</th><th>Expires</th><th class="n">Days left</th><th>Status</th></tr></thead><tbody id="itemT"></tbody></table></section>
+<section><h2>Renewed &mdash; old cards superseded</h2>
+<div class="why">The same holder and credential with a later expiry elsewhere in the paste. The old card is kept here for the record and excluded from every count.</div>
+<table><thead><tr><th>Holder</th><th>Credential</th><th>Old expiry</th><th>Superseded by</th></tr></thead><tbody id="supT"></tbody></table></section>
+<section><h2>Rows this page refused</h2>
+<div class="why">A row that can't be trusted is refused and listed with its reason &mdash; never silently swallowed. Slash dates, invented dates, blank cells and duplicate rows all land here.</div>
+<table><thead><tr><th class="n">Row</th><th>Holder cell</th><th>Credential cell</th><th>Reason</th></tr></thead><tbody id="refT"></tbody></table></section>
+<div id="recon"></div>
+</div>
+<footer>The Lapse Catcher &middot; built on "Build It With AI" &middot; one file, no internet, no account. The sample company (Kestrel Courier &amp; Freight) is fictional. It reads the calendar, not the law &mdash; your state's real grace periods and renewal rules are yours to set.</footer>
+<script>// The Lapse Catcher — final engine (Episode 32). Pure integer civil-date arithmetic — no
+// language Date parsing anywhere; the only division goes through halfUpDiv so two
+// implementations cannot drift. window.LC.audit(csv, settings) -> report object.
+(function (root) {
+  "use strict";
+  const DEF = { asOfISO: "2026-11-16", redDays: 30, amberDays: 60, graceDays: 0 };
+
+  function splitCsv(text) {
+    const rows = [];
+    let row = [], cell = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) {
+        if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ",") { row.push(cell); cell = ""; }
+      else if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+      else if (ch !== "\r") cell += ch;
+    }
+    if (cell.length || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.length > 1 || (r[0] || "").trim() !== "");
+  }
+
+  const halfUpDiv = (a, b) => Math.floor((2 * a + b) / (2 * b));
+  const sHalfUpDiv = (a, b) => (a < 0 ? -1 : 1) * halfUpDiv(Math.abs(a), b);
+
+  const DATE = /^\s*([0-9]{4})-([0-9]{2})-([0-9]{2})\s*$/;
+  function parseDate(s) {
+    const m = DATE.exec(s || "");
+    if (!m) return null;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (mo < 1 || mo > 12 || d < 1) return null;
+    const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    const len = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
+    if (d > len) return null;
+    return { y, m: mo, d };
+  }
+  function epochDay(dt) {           // Howard Hinnant's days-from-civil
+    let y = dt.y - (dt.m <= 2 ? 1 : 0);
+    const era = Math.floor(y / 400);
+    const yoe = y - era * 400;
+    const doy = Math.floor((153 * (dt.m + (dt.m > 2 ? -3 : 9)) + 2) / 5) + dt.d - 1;
+    const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
+    return era * 146097 + doe - 719468;
+  }
+  const isoOf = dt => String(dt.y).padStart(4, "0") + "-" + String(dt.m).padStart(2, "0") + "-" + String(dt.d).padStart(2, "0");
+  const keyOf = s => s.trim().toLowerCase().replace(/\s+/g, " ");
+  const intSetting = v => typeof v === "number" && Number.isInteger(v);
+
+  function audit(csv, settings) {
+    const S = Object.assign({}, DEF, settings || {});
+    const asOf = parseDate(S.asOfISO);
+    if (!asOf) throw new Error("as-of date unreadable — write it YYYY-MM-DD");
+    if (!intSetting(S.redDays) || !intSetting(S.amberDays) || !intSetting(S.graceDays) ||
+        S.redDays < 0 || S.graceDays < 0) throw new Error("settings must be whole numbers");
+    if (S.amberDays <= S.redDays) throw new Error("the watch window must be longer than the renew-now window");
+    const asOfDay = epochDay(asOf);
+
+    const all = splitCsv(csv);
+    if (!all.length) throw new Error("Paste your roster (or load the sample).");
+    const h = all[0].map(s => s.trim().toLowerCase());
+    const idx = n => h.indexOf(n);
+    for (const n of ["holder", "credential", "expires"])
+      if (idx(n) === -1) throw new Error("The paste is missing a “" + n + "” column.");
+
+    const refused = [];
+    const kept = [];                        // every accepted row, in input order
+    const seen = new Set();                 // exact-duplicate guard
+    let rowsIn = 0;
+    for (let r = 1; r < all.length; r++) {
+      rowsIn++;
+      const row = all[r], line = r + 1;
+      const who = (row[idx("holder")] || "").trim();
+      const what = (row[idx("credential")] || "").trim();
+      const rawExp = (row[idx("expires")] || "").trim();
+      const rec = { line, who: who || "(blank)", what: what || "(blank)" };
+      if (!who) { refused.push({ ...rec, reason: "holder missing" }); continue; }
+      if (!what) { refused.push({ ...rec, reason: "credential missing" }); continue; }
+      const dt = parseDate(rawExp);
+      if (!dt) { refused.push({ ...rec, reason: "expiry unreadable — write it YYYY-MM-DD" }); continue; }
+      const exp = isoOf(dt);
+      const dupKey = keyOf(who) + "|" + keyOf(what) + "|" + exp;
+      if (seen.has(dupKey)) { refused.push({ ...rec, reason: "duplicate row — the first one was kept" }); continue; }
+      seen.add(dupKey);
+      kept.push({ holder: who, credential: what, hk: keyOf(who), ck: keyOf(what),
+        expires: exp, day: epochDay(dt) });
+    }
+
+    // renewals: per (holder, credential) the latest expiry is current; the rest superseded
+    const latest = new Map();
+    for (const k of kept) {
+      const gk = k.hk + "|" + k.ck;
+      const cur = latest.get(gk);
+      if (!cur || k.expires > cur.expires) latest.set(gk, k);
+    }
+    const items = [], superseded = [];
+    for (const k of kept) {
+      const cur = latest.get(k.hk + "|" + k.ck);
+      if (k === cur) {
+        const daysLeft = k.day - asOfDay;
+        let status;
+        if (daysLeft < -S.graceDays) status = "LAPSED";
+        else if (daysLeft < 0) status = "GRACE";
+        else if (daysLeft <= S.redDays) status = "RED";
+        else if (daysLeft <= S.amberDays) status = "AMBER";
+        else status = "OK";
+        items.push({ holder: k.holder, credential: k.credential, expires: k.expires,
+          daysLeft, status, hk: k.hk, ck: k.ck });
+      } else {
+        superseded.push({ holder: k.holder, credential: k.credential, expires: k.expires,
+          by: cur.expires, hk: k.hk, ck: k.ck });
+      }
+    }
+    items.sort((a, b) => a.daysLeft - b.daysLeft ||
+      (a.hk < b.hk ? -1 : a.hk > b.hk ? 1 : 0) || (a.ck < b.ck ? -1 : a.ck > b.ck ? 1 : 0));
+    superseded.sort((a, b) => (a.hk < b.hk ? -1 : a.hk > b.hk ? 1 : 0) ||
+      (a.ck < b.ck ? -1 : a.ck > b.ck ? 1 : 0) || (a.expires < b.expires ? -1 : 1));
+
+    const counts = { rowsIn, kept: items.length, superseded: superseded.length,
+      refused: refused.length, lapsed: 0, grace: 0, red: 0, amber: 0, ok: 0 };
+    for (const it of items) counts[it.status === "RED" ? "red" : it.status === "AMBER" ? "amber"
+      : it.status === "OK" ? "ok" : it.status === "GRACE" ? "grace" : "lapsed"]++;
+
+    let exposureDays = 0;
+    const byHolder = new Map();
+    for (const it of items) {
+      const e = it.daysLeft < 0 ? -it.daysLeft : 0;
+      exposureDays += e;
+      byHolder.set(it.hk, (byHolder.get(it.hk) || 0) + e);
+    }
+    let exposureByHolder = 0;
+    for (const v of byHolder.values()) exposureByHolder += v;
+
+    const calendar90 = items.filter(it => it.daysLeft >= 0 && it.daysLeft <= 90).length;
+    const worst = items.length && items[0].daysLeft < 0
+      ? { holder: items[0].holder, credential: items[0].credential,
+          expires: items[0].expires, daysLeft: items[0].daysLeft } : null;
+
+    const rowsTie = counts.rowsIn === counts.kept + counts.superseded + counts.refused;
+    const countsTie = counts.lapsed + counts.grace + counts.red + counts.amber + counts.ok === counts.kept;
+    const exposureTie = exposureDays === exposureByHolder;
+    const refusedShare_tenths = rowsIn ? sHalfUpDiv(refused.length * 1000, rowsIn) : 0;
+    const trusted = rowsTie && countsTie && exposureTie && refusedShare_tenths <= 300;
+    let banner = "";
+    if (!trusted) {
+      banner = "DO NOT TRUST THIS AUDIT — " + (!rowsTie ? "the row buckets do not tie."
+        : !countsTie ? "the status counts do not tie."
+        : !exposureTie ? "the exposure totals do not tie."
+        : "too many rows refused (" + (refusedShare_tenths / 10).toFixed(1) +
+          "% — more than 30%). Fix the paste and run it again.");
+    }
+    return { settings: { asOfISO: S.asOfISO, redDays: S.redDays, amberDays: S.amberDays, graceDays: S.graceDays },
+      counts,
+      items: items.map(it => ({ holder: it.holder, credential: it.credential,
+        expires: it.expires, daysLeft: it.daysLeft, status: it.status })),
+      superseded: superseded.map(s => ({ holder: s.holder, credential: s.credential,
+        expires: s.expires, by: s.by })),
+      refused, exposureDays, calendar90, worst,
+      recon: { rowsTie, countsTie, exposureTie, refusedShare_tenths, trusted, banner } };
+  }
+
+  root.LC = { audit, _parseDate: parseDate, _epochDay: epochDay, _halfUpDiv: halfUpDiv, _sHalfUpDiv: sHalfUpDiv };
+})(typeof window !== "undefined" ? window : (typeof module !== "undefined" ? module.exports : this));
+</script>
+<script>
+const SAMPLE = "Holder,Credential,Expires\nLena Okafor,CDL Class A,2029-03-22\nLena Okafor,DOT medical card,2026-11-04\nTeo Marchetti,CDL Class A,2026-12-16\nTeo Marchetti,DOT medical card,2026-12-24\nPriya Nair,DOT medical card,2026-09-30\nPriya Nair,DOT medical card,2028-09-30\nSam Whitfield,CDL Class A,2026-10-12\nSam Whitfield,DOT medical card,2027-01-07\nSam Whitfield,CDL Class A,2030-07-19\nRosa Delgado,DOT medical card,2027-05-29\nOmar Reyes,First aid / CPR,03/14/2027\n\u2014 TRUCKS \u2014,,\nTruck 108,State registration,2026-08-31\nTruck 108,State registration,2027-08-31\nTruck 108,Annual DOT inspection,2026-12-31\nTruck 122,State registration,2027-04-15\nTruck 122,Annual DOT inspection,2027-06-31\nTruck 141,State registration,2026-11-27\nTruck 141,Annual DOT inspection,2027-03-05\nRosa Delgado,Forklift evaluation,2026-11-16\nMarcus Hale,Forklift evaluation,2026-11-02\nMarcus Hale,Forklift evaluation,2029-11-02\nPriya Nair,Forklift evaluation,2027-02-12\nOmar Reyes,Forklift evaluation,2028-02-29\nRosa Delgado,Forklift evaluation,2026-11-16\nMarcus Hale,First aid certificate,2027-10-08\nKestrel Courier LLC,City business license,2026-11-10\nKestrel Courier LLC,Liability insurance,2027-01-15\nKestrel Courier LLC,Workers comp policy,2027-07-01\nWarehouse Unit 3,Fire extinguisher service,2026-08-21\n";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function todayISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+$("s_asof").value=todayISO();
+let lastReport=null;
+function dayWord(n){return Math.abs(n)===1?"day":"days";}
+function statusLabel(it){
+  if(it.status==="LAPSED")return "lapsed "+(-it.daysLeft)+" "+dayWord(it.daysLeft)+" ago";
+  if(it.status==="GRACE")return "in grace — "+(-it.daysLeft)+" "+dayWord(it.daysLeft)+" past expiry";
+  if(it.status==="RED")return it.daysLeft===0?"lapses today":"renew now — "+it.daysLeft+" "+dayWord(it.daysLeft);
+  if(it.status==="AMBER")return "coming up — "+it.daysLeft+" "+dayWord(it.daysLeft);
+  return "ok — "+it.daysLeft+" "+dayWord(it.daysLeft);
+}
+function run(){
+  const S={asOfISO:$("s_asof").value.trim(),
+    redDays:Math.round(+$("s_red").value),amberDays:Math.round(+$("s_amber").value),grace:0,
+    graceDays:Math.round(+$("s_grace").value)};
+  delete S.grace;
+  let R;
+  try{ R=LC.audit($("csv").value,S); }
+  catch(e){ $("banner").style.display="block"; $("banner").textContent=e.message; $("out").style.display="none"; lastReport=null; window.__done=true; return; }
+  lastReport=R;
+  if(!R.recon.trusted){
+    $("banner").style.display="block"; $("banner").textContent=R.recon.banner;
+    $("out").style.display="none";                    // nothing is assessed
+    window.__done=true; return;
+  }
+  $("banner").style.display="none"; $("out").style.display="block";
+  const C=R.counts;
+  $("t_lap").textContent=C.lapsed+(C.grace?" + "+C.grace:"");
+  $("t_lap_s").textContent=R.exposureDays+" "+dayWord(R.exposureDays)+" of lapsed coverage"+(C.grace?" · "+C.grace+" in grace":"");
+  $("t_red").textContent=C.red;
+  $("t_red_s").textContent="within "+R.settings.redDays+" days (incl. today)";
+  $("t_amb").textContent=C.amber;
+  $("t_amb_s").textContent="days "+(R.settings.redDays+1)+"–"+R.settings.amberDays;
+  $("t_cal").textContent=R.calendar90;
+  $("t_cal_s").textContent=R.worst?("worst: "+R.worst.credential+", "+(-R.worst.daysLeft)+" "+dayWord(R.worst.daysLeft)+" lapsed"):"nothing lapsed";
+  $("itemswhy").textContent=C.kept+" current credentials, audited as of "+R.settings.asOfISO+
+    " · "+C.superseded+" renewed, "+C.refused+" refused (below)";
+  $("itemT").innerHTML=R.items.map(it=>"<tr><td>"+esc(it.holder)+"</td><td>"+esc(it.credential)+
+    "</td><td>"+it.expires+"</td><td class=n>"+it.daysLeft+"</td><td><span class=\"chip "+it.status+"\">"+
+    esc(statusLabel(it))+"</span></td></tr>").join("");
+  $("supT").innerHTML=R.superseded.map(s=>"<tr><td>"+esc(s.holder)+"</td><td>"+esc(s.credential)+
+    "</td><td>"+s.expires+"</td><td>renewed — current card runs to "+s.by+"</td></tr>").join("")||
+    "<tr><td colspan=4>none</td></tr>";
+  $("refT").innerHTML=R.refused.map(r=>"<tr><td class=n>"+r.line+"</td><td>"+esc(r.who)+"</td><td>"+
+    esc(r.what)+"</td><td>"+esc(r.reason)+"</td></tr>").join("")||"<tr><td colspan=4>none</td></tr>";
+  const RC=R.recon;
+  const mark=b=>b?'<span class="ok">tie</span>':'<span class="bad">BROKEN</span>';
+  $("recon").innerHTML="self-audit &mdash; rows in = current + renewed + refused: "+mark(RC.rowsTie)+
+    " &middot; statuses sum to current: "+mark(RC.countsTie)+
+    " &middot; exposure by item = exposure by holder: "+mark(RC.exposureTie)+
+    " &middot; refused share "+(RC.refusedShare_tenths/10).toFixed(1)+"%";
+  window.__done=true;
+}
+$("go").onclick=run;
+for(const id of["s_asof","s_red","s_amber","s_grace"])$(id).addEventListener("change",()=>{if($("csv").value.trim())run();});
+$("sample").onclick=()=>{ $("csv").value=SAMPLE; $("s_asof").value="2026-11-16";
+  $("s_red").value=30; $("s_amber").value=60; $("s_grace").value=0;
+  $("fict").style.display="inline-block"; run(); };
+$("dl").onclick=()=>{
+  if(!lastReport){run();} if(!lastReport)return;
+  const R=lastReport;
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  const lines=[["Holder","Credential","Expires","Days left","Status"].join(",")];
+  for(const it of R.items)lines.push([q(it.holder),q(it.credential),it.expires,it.daysLeft,it.status].join(","));
+  lines.push("");
+  lines.push("# renewed (superseded): "+R.counts.superseded+" · refused rows: "+R.counts.refused+
+    " · lapsed-coverage days: "+R.exposureDays+" · audited as of "+R.settings.asOfISO);
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));
+  a.download="lapse_catcher_audit.csv"; a.click();
+};
+window.__loaded=true;
+</script>
+</body></html>

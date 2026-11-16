@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Lapse Catcher — the prompts</title>
+<style>
+body{background:#F4F4EF;color:#262B28;font:16px/1.55 -apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;max-width:860px;margin:0 auto;padding:30px 20px 60px}
+h1{font-size:24px} h2{font-size:17px;margin:26px 0 8px;color:#2E6B4F}
+p.lead{color:#6A7370;font-size:14px}
+pre{background:#ECEDE6;border:1px solid #D8D6CE;border-radius:10px;padding:14px 16px;white-space:pre-wrap;font:13px/1.5 "SF Mono",Menlo,Consolas,monospace;color:#33383B}
+a{color:#2E6B4F}
+</style></head><body>
+<h1>The Lapse Catcher — the exact prompts from the episode</h1>
+<p class="lead">Paste them into your AI assistant in order. Prompt 1 builds the first version; prompts 2 and 3 are the fixes from the episode — they exist because the first two versions were wrong in ways worth understanding before you trust any tool with your compliance dates.</p>
+<h2>Prompt 1</h2>
+<pre>Build me a single HTML file I can open in my browser, no internet, no account, that watches
+expiration dates for my business.
+
+What it&#x27;s for: I run a small courier company. Driver medical cards, CDLs, forklift
+evaluations, truck registrations, inspections, insurance, the city business license — all of
+it expires on its own schedule and lives in one messy spreadsheet. I want one page that reads
+that sheet and tells me what&#x27;s expired and what&#x27;s close.
+
+Data in: one paste. A CSV with columns Holder, Credential, Expires — one row per card or
+permit: who holds it, what it is, the date it expires.
+
+What I want out: a clear list of what is expired right now and what expires within the next
+30 days, so I know what to act on first.</pre>
+<h2>Prompt 2</h2>
+<pre>The first version failed the roster. It listed the same forklift card twice off a duplicate
+row, counted four credentials as dead whose renewals sat lower in the same paste, read a
+slash-written date without complaint, turned June 31st into July 1st, and graded a decorative
+&quot;— TRUCKS —&quot; divider row as a credential in good standing. Rebuild the rules:
+
+- An expiry only counts if it reads YYYY-MM-DD and is a date the real calendar contains —
+  February has its real length, leap years included. Slash dates, rolled dates, blanks and
+  section rows are refused OUT LOUD with the row number and the reason. Never guess a date.
+- The same holder and credential appearing again is a RENEWAL: the latest expiry is the live
+  card; every earlier row is superseded on sight and shown separately, excluded from every
+  count. An exact duplicate row is refused, the first kept.
+- Day arithmetic is integer calendar days against a declared audit date — no clocks, no time
+  zones, no language date parser anywhere near the math.
+- Status boundaries, written down: RENEW NOW reaches up to and including my renew-now line
+  (a card that lapses today is still valid today); the watch window runs from there up to
+  and including its own line; a card is expired only once its final day is over.
+- A grace setting for jurisdictions that allow one: a lapsed card inside the grace window is
+  labeled IN GRACE, but grace changes the label only — never the arithmetic of lapsed days.
+- Settings in plain sight: the audit date, the renew-now window, the watch window, the grace
+  days. Changing any of them visibly changes the page.</pre>
+<h2>Prompt 3</h2>
+<pre>Now make it trustworthy enough to run a business on.
+
+- The page audits itself on every run: rows in must equal live cards plus renewed plus
+  refused; the five status buckets must sum back to the live count; the total of lapsed days
+  computed two independent ways that must agree exactly.
+- Every refusal prints with its row number and its reason. Nothing is swallowed quietly.
+- If more than thirty percent of the rows are refused, decline the whole job: print DO NOT
+  TRUST THIS AUDIT across the top, show nothing else, and say why. A half-broken paste must
+  not produce a confident-looking report.
+- A 90-day renewal calendar count, the total days of lapsed coverage I am carrying, and the
+  single worst lapse named on its own tile.
+- Give me the whole audit as a CSV download, and keep everything inside this one file —
+  nothing I paste ever leaves my machine.</pre>
+<h2>The Second Opinion</h2>
+<pre>The episode also used an independent checker — the same rules implemented again in Python by a
+different model, sharing no code with the page — run on the same paste. checker.py is in this
+folder. That second opinion is what caught the renew-now flag stopping short of day 30, the
+first-row-wins renewal habit that read a renewed driver as 47 days lapsed, the hand-rolled
+28-day February that refused a real leap-day card, and lapses-today counted as already dead.
+When two implementations disagree, one of them is wrong, and it is worth finding out which
+before you stand a business on it.</pre>
+<p><a href="index.html">&larr; back to the tool</a></p>
+</body></html>
