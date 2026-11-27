@@ -2,81 +2,289 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Lapse Catcher</title>
+<meta name="description" content="Free, offline credential calendar: paste a roster of licenses, med cards, permits and policies and see every lapse and renewal window against an audit date you declare.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='10' width='52' height='48' rx='9' fill='%23ffffff' stroke='%2344505c' stroke-width='4'/%3E%3Cpath d='M6 19a9 9 0 0 1 9-9h34a9 9 0 0 1 9 9v7H6z' fill='%23d4322c'/%3E%3Crect x='18' y='4' width='5' height='12' rx='2.5' fill='%2344505c'/%3E%3Crect x='41' y='4' width='5' height='12' rx='2.5' fill='%2344505c'/%3E%3Ccircle cx='32' cy='42' r='8' fill='none' stroke='%23d4322c' stroke-width='4'/%3E%3Cpath d='M32 37v5l3 3' stroke='%23d4322c' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- IDENTITY: "Calendar / Timeline" — modern sans, tight tracking, pill date chips, holder swimlanes on a dated timeline, tear-off calendar page hero. (11-27 identity rule) -->
 <style>
-:root{--ink:#262B28;--dim:#6A7370;--line:#D8D6CE;--paper:#F4F4EF;--panel:#FFFFFF;--acc:#2E6B4F;--sig:#8A4E9E;--warn:#A4312A;--amber:#9A6A12;--ok:#2E6B4F;
---mono:"SF Mono",Menlo,Consolas,monospace;--sans:-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);padding:26px 30px 60px}
-h1{font-size:26px;letter-spacing:-.01em}
-h1 small{font-size:14px;color:var(--dim);font-weight:400;margin-left:10px}
-.sub{color:var(--dim);font-size:14px;margin:4px 0 16px}
-#banner{display:none;background:var(--warn);color:#fff;font-weight:800;font-size:19px;padding:12px 18px;border-radius:10px;margin:0 0 16px}
-.paste{margin-bottom:14px}
-textarea{width:100%;height:130px;font:12px/1.4 var(--mono);border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);color:var(--ink)}
-label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:5px}
-.bar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
-.bar .f{display:flex;flex-direction:column;gap:5px}
-input[type=number]{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:88px}
-input[type=text].dt{font:15px var(--mono);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:132px}
-button{font:15px/1 var(--sans);font-weight:700;padding:11px 20px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
-#fict{display:none;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--sig);border:1px solid var(--sig);border-radius:7px;padding:4px 10px}
-#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0 20px}
-.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
-.tile .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
-.tile .v{font-size:29px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums;padding:2px 0}
-.tile .s{font-size:12px;color:var(--dim);margin-top:3px}
-.tile.warn .v{color:var(--warn)} .tile.red .v{color:#B4651A} .tile.acc .v{color:var(--acc)} .tile.sig .v{color:var(--sig)}
-section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
-section h2{font-size:17px;margin-bottom:4px}
-section .why{font-size:13px;color:var(--dim);margin-bottom:10px}
+:root{
+  --bg:#f3f1ee; --surface:#ffffff; --surface-2:#f7f5f2; --ink:#1d2127; --mute:#505a66; --dim:#87909b; --line:#e3dfd9; --line-2:#efebe6;
+  --brand:#c8302a; --brand-ink:#ffffff; --brand-soft:#fbe7e5; --slate:#44505c; --slate-soft:#e6eaee;
+  --lapsed:#c8302a; --grace:#7a4fb0; --red:#e0662a; --amber:#c58a12; --ok:#3f7d64;
+  --good:#2f7a5b; --good-bg:#e5f2ec; --warn:#a85d0c; --warn-bg:#fbefdf; --bad:#c8302a; --bad-bg:#fbe9e7;
+  --r:12px; --shadow:0 1px 2px rgba(29,33,39,.05),0 8px 24px -14px rgba(29,33,39,.22);
+  --f:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --m:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#141516; --surface:#1d1f21; --surface-2:#232628; --ink:#eceae6; --mute:#a9b0b8; --dim:#717880; --line:#2f3235; --line-2:#272a2c;
+  --brand:#ff6b5e; --brand-ink:#2a0906; --brand-soft:#3a1d1a; --slate:#b7c1cc; --slate-soft:#2a3036;
+  --lapsed:#ff6b5e; --grace:#b48cf0; --red:#ff9a5c; --amber:#f0bd4f; --ok:#6cc39f;
+  --good:#6cc39f; --good-bg:#16291f; --warn:#f0a94f; --warn-bg:#2e2210; --bad:#ff6b5e; --bad-bg:#341a17;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 10px 28px -14px rgba(0,0,0,.7);}}
+:root[data-theme=dark]{
+  --bg:#141516; --surface:#1d1f21; --surface-2:#232628; --ink:#eceae6; --mute:#a9b0b8; --dim:#717880; --line:#2f3235; --line-2:#272a2c;
+  --brand:#ff6b5e; --brand-ink:#2a0906; --brand-soft:#3a1d1a; --slate:#b7c1cc; --slate-soft:#2a3036;
+  --lapsed:#ff6b5e; --grace:#b48cf0; --red:#ff9a5c; --amber:#f0bd4f; --ok:#6cc39f;
+  --good:#6cc39f; --good-bg:#16291f; --warn:#f0a94f; --warn-bg:#2e2210; --bad:#ff6b5e; --bad-bg:#341a17;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 10px 28px -14px rgba(0,0,0,.7);}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f);letter-spacing:-.006em;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+@media(min-width:760px){.wrap{padding:0 28px}}
+/* brand bar */
+.bar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:12px;height:58px}
+.mark{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.02em;font-size:16px;white-space:nowrap}
+.mark .ic{width:28px;height:28px;border-radius:7px;background:var(--surface);border:2px solid var(--slate);position:relative;overflow:hidden;flex:none}
+.mark .ic:before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:var(--brand)}
+.mark .ic:after{content:"32";position:absolute;left:0;right:0;bottom:1px;text-align:center;font:700 10.5px var(--f);color:var(--ink)}
+.pill{font:600 12px var(--f);color:var(--good);border:1px solid color-mix(in srgb,var(--good) 35%,var(--line));border-radius:999px;padding:4px 11px;white-space:nowrap}
+.sp{flex:1}
+.lnk{color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap}
+.lnk:hover{color:var(--ink)}
+.tbtn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 14px var(--f);cursor:pointer}
+@media(max-width:640px){.hide-s{display:none}}
+/* hero */
+.hero{display:grid;gap:26px;align-items:center;padding:34px 0 24px}
+@media(min-width:900px){.hero{grid-template-columns:1.5fr 1fr}}
+.eyebrow{font:600 12.5px var(--f);letter-spacing:.08em;text-transform:uppercase;color:var(--brand)}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.04;letter-spacing:-.04em;margin:10px 0 12px;font-weight:650}
+h1 em{font-style:normal;color:var(--brand)}
+.sub{color:var(--mute);font-size:17px;max-width:58ch;margin:0}
+/* tear-off calendar page */
+.calpage{justify-self:center;width:100%;max-width:330px;background:var(--surface);border-radius:16px;box-shadow:var(--shadow);border:1px solid var(--line);overflow:hidden;position:relative}
+.calpage .rings{position:absolute;top:-6px;left:0;right:0;display:flex;justify-content:space-around;padding:0 54px;z-index:2}
+.calpage .rings i{width:9px;height:22px;border-radius:5px;background:var(--slate);box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.calpage .mo{background:var(--brand);color:var(--brand-ink);text-align:center;font:650 15px var(--f);letter-spacing:.22em;text-transform:uppercase;padding:20px 0 10px}
+.calpage .day{text-align:center;font:650 96px/1 var(--f);letter-spacing:-.06em;padding:14px 0 2px;font-variant-numeric:tabular-nums}
+.calpage .wk{text-align:center;color:var(--mute);font-weight:600;font-size:14px}
+.calpage .lab{text-align:center;font:600 11px var(--f);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-top:2px}
+.calpage .tally{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;padding:14px 14px 18px;border-top:1px dashed var(--line);margin-top:14px;min-height:56px;align-items:center}
+.calpage .tally .mutx{color:var(--dim);font-size:13px}
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--f);border-radius:999px;padding:3px 10px;white-space:nowrap;border:1px solid transparent}
+.chip:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.chip.LAPSED{color:var(--lapsed);background:color-mix(in srgb,var(--lapsed) 12%,transparent)}
+.chip.GRACE{color:var(--grace);background:color-mix(in srgb,var(--grace) 13%,transparent)}
+.chip.RED{color:var(--red);background:color-mix(in srgb,var(--red) 13%,transparent)}
+.chip.AMBER{color:var(--amber);background:color-mix(in srgb,var(--amber) 15%,transparent)}
+.chip.OK{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
+.chip.plain{color:var(--mute);background:var(--surface-2);border-color:var(--line)}
+.chip.plain:before{display:none}
+/* input card */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.intake{padding:18px;display:grid;gap:16px}
+.drop{position:relative;display:flex;gap:16px;align-items:center;padding:18px;border:1.5px dashed color-mix(in srgb,var(--slate) 40%,var(--line));border-radius:12px;background:var(--surface-2);cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--brand);background:var(--brand-soft)}
+.drop.loaded{border-style:solid;border-color:color-mix(in srgb,var(--good) 50%,var(--line))}
+.drop .di{flex:none;width:46px;height:46px;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;color:var(--brand)}
+.drop h3{margin:0;font-size:15.5px;font-weight:650;letter-spacing:-.01em}
+.drop .hint{color:var(--mute);font-size:13.5px}
+.drop .cols{font:12px var(--m);color:var(--dim);margin-top:2px}
+.drop .state{font-weight:650;font-size:13px;color:var(--good);margin-top:3px}
+.drop .state:empty{display:none}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.drop:focus-within{outline:2px solid var(--brand);outline-offset:2px}
+.pastebtn{appearance:none;background:none;border:0;color:var(--mute);font:600 13px var(--f);cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px;justify-self:start}
+#pastewrap{display:none}
+#pastewrap.open{display:block}
+#pastewrap label{font:600 11.5px var(--f);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:6px}
+textarea{width:100%;height:150px;font:12px/1.45 var(--m);border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface-2);color:var(--ink);resize:vertical}
+.dials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:860px){.dials{grid-template-columns:1.3fr 1fr 1fr 1fr}}
+.dial{display:flex;flex-direction:column;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.dial label{font:600 11.5px var(--f);letter-spacing:.04em;color:var(--dim)}
+.dial input{font:650 16px var(--f);color:var(--ink);background:transparent;border:0;outline:0;padding:0;width:100%;font-variant-numeric:tabular-nums}
+.dial input.dt{font-family:var(--m);font-size:15px}
+.dial:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent)}
+.dial .u{font-size:12px;color:var(--dim)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{appearance:none;border:1px solid var(--line);border-radius:999px;padding:10px 18px;font:650 14.5px var(--f);letter-spacing:-.01em;cursor:pointer;background:var(--surface);color:var(--ink);transition:transform .1s,background .15s,border-color .15s}
+.btn:hover{border-color:var(--dim)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);box-shadow:0 8px 18px -10px var(--brand)}
+.btn.primary:hover{transform:translateY(-1px)}
+.btn.soft{background:var(--slate-soft);border-color:transparent}
+#fict{display:none;font:600 11.5px var(--f);letter-spacing:.06em;text-transform:uppercase;color:var(--grace);border:1px solid color-mix(in srgb,var(--grace) 45%,transparent);border-radius:999px;padding:3px 10px}
+/* banners */
+#banner,#statusbanner{display:none;gap:14px;align-items:flex-start;border-radius:var(--r);padding:15px 18px;margin:22px 0 0;border:1px solid}
+#banner{background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 35%,transparent)}
+#banner .bi,#statusbanner .bi{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff}
+#banner .bi{background:var(--bad)}
+#banner h2,#statusbanner h2{margin:0;font-size:18px;font-weight:650;letter-spacing:-.02em}
+#banner h2{color:var(--bad)}
+#banner p,#statusbanner p{margin:3px 0 0;color:var(--mute)}
+#statusbanner.bad{background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 35%,transparent)} #statusbanner.bad .bi{background:var(--bad)} #statusbanner.bad h2{color:var(--bad)}
+#statusbanner.warn{background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 35%,transparent)} #statusbanner.warn .bi{background:var(--warn)} #statusbanner.warn h2{color:var(--warn)}
+#statusbanner.good{background:var(--good-bg);border-color:color-mix(in srgb,var(--good) 35%,transparent)} #statusbanner.good .bi{background:var(--good)} #statusbanner.good h2{color:var(--good)}
+/* KPI tiles */
+#tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 0}
+@media(min-width:900px){#tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:15px 16px 14px;position:relative;overflow:hidden;min-width:0}
+.tile:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--tc)}
+.tile .k{font:600 12.5px var(--f);color:var(--mute)}
+.tile .v{font-size:clamp(26px,3.2vw,34px);font-weight:650;letter-spacing:-.04em;margin-top:4px;font-variant-numeric:tabular-nums;color:var(--tc)}
+.tile .s{font-size:12.5px;color:var(--dim);margin-top:2px}
+.tile.warn{--tc:var(--lapsed)} .tile.red{--tc:var(--red)} .tile.sig{--tc:var(--amber)} .tile.acc{--tc:var(--ok)}
+/* timeline */
+.sec{margin:30px 0 10px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sec h2{margin:0;font-size:19px;font-weight:650;letter-spacing:-.025em}
+.sec .n{font:600 12px var(--f);color:var(--mute);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.sec .why2{color:var(--mute);font-size:13px;margin-left:auto}
+@media(max-width:640px){.sec .why2{margin-left:0;width:100%}}
+.tlcard{padding:16px 16px 12px}
+.tllegend{display:flex;flex-wrap:wrap;gap:6px 8px;margin-bottom:12px}
+.tlscroll{overflow-x:auto;padding-bottom:4px}
+.tl{position:relative;min-width:760px}
+.tl .axis{position:relative;height:48px;margin-left:var(--lw);border-bottom:1px solid var(--line)}
+.tl .tick{position:absolute;bottom:0;height:8px;border-left:1px solid var(--line)}
+.tl .tick span{position:absolute;bottom:10px;left:4px;font:600 11px var(--f);color:var(--dim);white-space:nowrap;letter-spacing:.02em}
+.tl .lanes{position:relative}
+.tl .zones{position:absolute;top:0;bottom:0;left:var(--lw);right:0;pointer-events:none}
+.tl .zone{position:absolute;top:0;bottom:0}
+.tl .z-l{background:color-mix(in srgb,var(--lapsed) 7%,transparent)}
+.tl .z-g{background:color-mix(in srgb,var(--grace) 9%,transparent)}
+.tl .z-r{background:color-mix(in srgb,var(--red) 9%,transparent)}
+.tl .z-a{background:color-mix(in srgb,var(--amber) 8%,transparent)}
+.tl .today{position:absolute;top:-48px;bottom:0;width:0;border-left:2px solid var(--ink);z-index:3}
+.tl .today span{position:absolute;top:0;left:50%;transform:translateX(-50%);font:700 10.5px var(--f);letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:var(--surface);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.lane{position:relative;display:flex;align-items:center;height:34px;border-bottom:1px solid var(--line-2)}
+.lane:last-child{border-bottom:0}
+.lane .who{position:sticky;left:0;z-index:6;background:var(--surface);align-self:stretch;display:flex;align-items:center;width:var(--lw);flex:none;padding-right:12px;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane .track{position:relative;flex:1;height:100%}
+.lane .track:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed var(--line)}
+.dot{position:absolute;top:50%;transform:translate(-50%,-50%);width:13px;height:13px;border-radius:50%;background:var(--dc);box-shadow:0 0 0 3px var(--surface);z-index:2}
+.dot.OK{--dc:var(--ok)} .dot.AMBER{--dc:var(--amber)} .dot.RED{--dc:var(--red)} .dot.GRACE{--dc:var(--grace)} .dot.LAPSED{--dc:var(--lapsed)}
+.dot.edge{width:auto;height:auto;border-radius:999px;padding:1px 7px;font:700 10.5px var(--f);color:#fff;white-space:nowrap}
+.dlab{position:absolute;top:50%;transform:translateY(-50%);font:600 11.5px var(--f);color:var(--mute);white-space:nowrap;z-index:4;margin-left:11px;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--surface) 88%,transparent);pointer-events:none}
+.tlnote{color:var(--dim);font-size:12.5px;margin-top:8px}
+.swipe{display:none;font:600 12px var(--f);color:var(--mute);margin:0 0 6px}
+@media(max-width:760px){.tl{min-width:640px}#tl{--lw:104px!important}.lane .who{font-size:12px}.swipe{display:block}}
+/* tables */
+.tbl{overflow-x:auto}
+.why{font-size:13px;color:var(--mute);padding:14px 16px 0}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);text-align:left;padding:5px 8px;border-bottom:2px solid var(--line)}
-td{padding:6px 8px;border-top:1px solid #ECEAE2;font-variant-numeric:tabular-nums;vertical-align:top}
+th{font:600 12px var(--f);color:var(--dim);text-align:left;padding:12px 14px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid var(--line-2);font-variant-numeric:tabular-nums;vertical-align:middle;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--surface-2)}
 td.n,th.n{text-align:right}
-.chip{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;border-radius:6px;padding:2px 7px}
-.chip.LAPSED{color:#fff;background:var(--warn)}
-.chip.GRACE{color:#fff;background:var(--sig)}
-.chip.RED{color:#fff;background:#B4651A}
-.chip.AMBER{color:#5d400b;background:#F0DFB4}
-.chip.OK{color:#fff;background:var(--ok)}
-#recon{font:13.5px/1.7 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
-#recon .ok{color:var(--ok);font-weight:700} #recon .bad{color:var(--warn);font-weight:700}
-footer{margin-top:24px;font-size:12.5px;color:var(--dim)}
-@media (max-width:900px){#tiles{grid-template-columns:repeat(2,1fr)}}
+td.h{font-weight:600}
+td .date{font:600 12.5px var(--m);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+td.none{color:var(--dim);text-align:center;padding:16px}
+.grid2{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+
+/* self-audit */
+#recon{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px}
+#recon .ok,#recon .bad{display:inline-flex;align-items:center;gap:6px;font:600 12.5px var(--f);border-radius:999px;padding:5px 12px}
+#recon .ok{background:var(--good-bg);color:var(--good)} #recon .bad{background:var(--bad-bg);color:var(--bad)}
+#recon .neutral{display:inline-flex;align-items:center;font:600 12.5px var(--f);border-radius:999px;padding:5px 12px;background:var(--surface-2);color:var(--mute);border:1px solid var(--line)}
+#trustref{display:none}
+.empty{margin-top:22px;padding:40px 18px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:17px;font-weight:650;margin-bottom:4px;letter-spacing:-.02em}
+footer{color:var(--dim);font-size:13px;padding:32px 0 54px;margin-top:40px;border-top:1px solid var(--line);display:grid;gap:6px}
+footer a{color:var(--mute)}
+.fade{animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.bar,.intake,.actions,.calpage,footer a,.tbtn{display:none!important} body{background:#fff;color:#000}.card,.tile{box-shadow:none}.hero{padding-top:0}.tlscroll{overflow:visible}.tl{min-width:0}}
 </style></head><body>
-<h1>The Lapse Catcher <small>every license, card and permit — against the calendar</small></h1>
-<div class="sub">Everything runs in this page. Nothing you paste leaves your machine. One line per credential — who holds it, what it is, when it expires. <span id="fict">fictional sample data</span></div>
-<div id="banner"></div>
-<div class="paste"><label>roster (CSV: Holder, Credential, Expires &mdash; Expires as YYYY-MM-DD)</label><textarea id="csv" spellcheck="false"></textarea></div>
-<div class="bar">
-  <button id="sample">Load the sample company</button>
-  <button id="go" class="primary">Catch the lapses</button>
-  <div class="f"><label for="s_asof">audit date (YYYY-MM-DD)</label><input id="s_asof" type="text" class="dt" value=""></div>
-  <div class="f"><label for="s_red">renew now (days)</label><input id="s_red" type="number" value="30" min="0" step="1"></div>
-  <div class="f"><label for="s_amber">watch window (days)</label><input id="s_amber" type="number" value="60" min="1" step="1"></div>
-  <div class="f"><label for="s_grace">grace (days past expiry)</label><input id="s_grace" type="number" value="0" min="0" step="1"></div>
-  <button id="dl">Download the audit (CSV)</button>
-</div>
-<div id="out" style="display:none">
-<div id="tiles">
-  <div class="tile warn"><div class="k">Lapsed right now</div><div class="v" id="t_lap">&mdash;</div><div class="s" id="t_lap_s"></div></div>
-  <div class="tile red"><div class="k">Renew now</div><div class="v" id="t_red">&mdash;</div><div class="s" id="t_red_s"></div></div>
-  <div class="tile sig"><div class="k">Coming up</div><div class="v" id="t_amb">&mdash;</div><div class="s" id="t_amb_s"></div></div>
-  <div class="tile acc"><div class="k">Renewals in 90 days</div><div class="v" id="t_cal">&mdash;</div><div class="s" id="t_cal_s"></div></div>
-</div>
-<section><h2>Every current credential</h2>
-<div class="why" id="itemswhy"></div>
-<table><thead><tr><th>Holder</th><th>Credential</th><th>Expires</th><th class="n">Days left</th><th>Status</th></tr></thead><tbody id="itemT"></tbody></table></section>
-<section><h2>Renewed &mdash; old cards superseded</h2>
-<div class="why">The same holder and credential with a later expiry elsewhere in the paste. The old card is kept here for the record and excluded from every count.</div>
-<table><thead><tr><th>Holder</th><th>Credential</th><th>Old expiry</th><th>Superseded by</th></tr></thead><tbody id="supT"></tbody></table></section>
-<section><h2>Rows this page refused</h2>
-<div class="why">A row that can't be trusted is refused and listed with its reason &mdash; never silently swallowed. Slash dates, invented dates, blank cells and duplicate rows all land here.</div>
-<table><thead><tr><th class="n">Row</th><th>Holder cell</th><th>Credential cell</th><th>Reason</th></tr></thead><tbody id="refT"></tbody></table></section>
-<div id="recon"></div>
-</div>
-<footer>The Lapse Catcher &middot; built on "Build It With AI" &middot; one file, no internet, no account. The sample company (Kestrel Courier &amp; Freight) is fictional. It reads the calendar, not the law &mdash; your state's real grace periods and renewal rules are yours to set.</footer>
+<header class="bar"><div class="wrap">
+  <span class="mark"><span class="ic" aria-hidden="true"></span>The Lapse Catcher</span>
+  <span class="pill hide-s">● runs offline · nothing you paste leaves this page</span>
+  <span class="sp"></span>
+  <a class="lnk hide-s" href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">More free tools</a>
+  <button class="tbtn" id="theme" aria-label="Toggle dark mode">◐</button>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Build It With AI · Episode 32 · free tool</div>
+      <h1>Every license, card and permit — <em>against the calendar.</em></h1>
+      <p class="sub">One line per credential: who holds it, what it is, when it expires. You declare the audit date; the page shows every lapse, every renewal window and the days of lapsed coverage you're carrying.</p>
+    </div>
+    <div class="calpage" aria-live="polite">
+      <div class="rings" aria-hidden="true"><i></i><i></i></div>
+      <div class="mo" id="cp_mo">—</div>
+      <div class="day" id="cp_day">—</div>
+      <div class="wk" id="cp_wk">&nbsp;</div>
+      <div class="lab">Audit date</div>
+      <div class="tally" id="cp_tally"><span class="mutx">Load a roster to fill in this page</span></div>
+    </div>
+  </section>
+
+  <div class="card intake">
+    <label class="drop" id="drop"><input type="file" id="file" accept=".csv,text/csv,text/plain" aria-label="Choose your roster CSV">
+      <span class="di" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13v5M9.5 15.5L12 18l2.5-2.5"/></svg></span>
+      <span><h3>Your roster (CSV)</h3><span class="hint">Drop the file here or click to choose. Renewed a card? Leave the old row in — the page supersedes it.</span>
+      <div class="cols">Holder, Credential, Expires (YYYY-MM-DD)</div><div class="state" id="state"></div></span>
+    </label>
+    <button class="pastebtn" id="pastetoggle" aria-expanded="false" aria-controls="pastewrap">or paste it</button>
+    <div id="pastewrap"><label for="csv">roster (CSV: Holder, Credential, Expires — Expires as YYYY-MM-DD)</label><textarea id="csv" spellcheck="false"></textarea></div>
+    <div class="dials">
+      <div class="dial"><label for="s_asof">Audit date</label><input id="s_asof" type="text" class="dt" value="" inputmode="numeric" autocomplete="off"><span class="u">YYYY-MM-DD</span></div>
+      <div class="dial"><label for="s_red">Renew now</label><input id="s_red" type="number" value="30" min="0" step="1"><span class="u">days</span></div>
+      <div class="dial"><label for="s_amber">Watch window</label><input id="s_amber" type="number" value="60" min="1" step="1"><span class="u">days</span></div>
+      <div class="dial"><label for="s_grace">Grace past expiry</label><input id="s_grace" type="number" value="0" min="0" step="1"><span class="u">days</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn soft" id="sample">Try the sample business</button>
+      <button class="btn primary" id="go">Catch the lapses</button>
+      <span id="fict">fictional sample data</span>
+      <span class="sp"></span>
+      <button class="btn" id="dl">Download the audit (CSV)</button>
+      <button class="btn" id="print">Print / PDF</button>
+    </div>
+  </div>
+
+  <div id="banner" role="alert"><div class="bi">!</div><div><h2 id="bannertext"></h2><p id="bannersub">Nothing is assessed until the paste is fixed.</p></div></div>
+
+  <div class="card tbl fade" id="trustref"><div class="why">Rows this page refused — fix these and run it again.</div>
+    <table><thead><tr><th class="n">Row</th><th>Holder cell</th><th>Credential cell</th><th>Reason</th></tr></thead><tbody id="trustrefT"></tbody></table></div>
+
+  <div class="card empty fade" id="empty"><b>Nothing on the calendar yet</b>Drop in your roster, or press “Try the sample business” to see a full audit of a made-up courier company.</div>
+
+  <div id="out" style="display:none">
+    <div id="statusbanner" class="fade"><div class="bi" id="sb_i">!</div><div><h2 id="sb_h"></h2><p id="sb_p"></p></div></div>
+    <div id="tiles" class="fade">
+      <div class="tile warn"><div class="k">Lapsed right now</div><div class="v" id="t_lap">&mdash;</div><div class="s" id="t_lap_s"></div></div>
+      <div class="tile red"><div class="k">Renew now</div><div class="v" id="t_red">&mdash;</div><div class="s" id="t_red_s"></div></div>
+      <div class="tile sig"><div class="k">Coming up</div><div class="v" id="t_amb">&mdash;</div><div class="s" id="t_amb_s"></div></div>
+      <div class="tile acc"><div class="k">Renewals in 90 days</div><div class="v" id="t_cal">&mdash;</div><div class="s" id="t_cal_s"></div></div>
+    </div>
+
+    <div class="sec"><h2>The calendar</h2><span class="n" id="n_tl"></span><span class="why2">every holder, every current expiry, pinned to its date</span></div>
+    <div class="card tlcard fade">
+      <div class="tllegend"><span class="chip LAPSED">lapsed</span><span class="chip GRACE">in grace</span><span class="chip RED">renew now</span><span class="chip AMBER">coming up</span><span class="chip OK">ok</span></div>
+      <div class="swipe">Swipe sideways to move along the calendar →</div><div class="tlscroll" id="tlscroll"><div class="tl" id="tl" style="--lw:170px"></div></div>
+      <div class="tlnote" id="tlnote"></div>
+    </div>
+
+    <div class="sec"><h2>Every current credential</h2><span class="n" id="n_items"></span></div>
+    <div class="card tbl fade"><div class="why" id="itemswhy"></div>
+      <table><thead><tr><th>Holder</th><th>Credential</th><th>Expires</th><th class="n">Days left</th><th>Status</th></tr></thead><tbody id="itemT"></tbody></table></div>
+
+    <div class="grid2">
+      <div><div class="sec"><h2>Renewed — old cards superseded</h2><span class="n" id="n_sup"></span></div>
+        <div class="card tbl fade"><div class="why">Same holder and credential with a later expiry elsewhere in the paste. Kept for the record, excluded from every count.</div>
+        <table><thead><tr><th>Holder</th><th>Credential</th><th>Old expiry</th><th>Superseded by</th></tr></thead><tbody id="supT"></tbody></table></div></div>
+      <div><div class="sec"><h2>Rows this page refused</h2><span class="n" id="n_ref"></span></div>
+        <div class="card tbl fade"><div class="why">Refused and listed with its reason — never silently swallowed. Slash dates, invented dates, blank cells and duplicate rows land here.</div>
+        <table><thead><tr><th class="n">Row</th><th>Holder cell</th><th>Credential cell</th><th>Reason</th></tr></thead><tbody id="refT"></tbody></table></div></div>
+    </div>
+
+    <div class="sec"><h2>Self-audit</h2><span class="n">every run</span></div>
+    <div class="card fade" id="recon"></div>
+  </div>
+
+  <footer>
+    <div>It reads the calendar, not the law — your state's real grace periods and renewal rules are yours to set. It won't email you; open it Monday mornings.</div>
+    <div>The sample company (Kestrel Courier &amp; Freight) is fictional. One file, no internet, no account. Prompts, sample roster and an independent Python checker ship in the same folder.</div>
+    <div>Made on <a href="https://www.youtube.com/@jonathangatz" target="_blank" rel="noopener">Build It With AI</a> · <a href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">all the free tools</a></div>
+  </footer>
+</main>
 <script>// The Lapse Catcher — final engine (Episode 32). Pure integer civil-date arithmetic — no
 // language Date parsing anywhere; the only division goes through halfUpDiv so two
 // implementations cannot drift. window.LC.audit(csv, settings) -> report object.
@@ -257,18 +465,101 @@ function statusLabel(it){
   if(it.status==="AMBER")return "coming up — "+it.daysLeft+" "+dayWord(it.daysLeft);
   return "ok — "+it.daysLeft+" "+dayWord(it.daysLeft);
 }
+/* ---- display-only date helpers (UTC, never used for any count) ---- */
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MONL=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const WKD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+function isoParts(s){const m=/^\s*(\d{4})-(\d{2})-(\d{2})\s*$/.exec(s||"");if(!m)return null;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
+  if(d.getUTCMonth()!==+m[2]-1||d.getUTCDate()!==+m[3])return null;return d;}
+function addDays(d,n){return new Date(d.getTime()+n*864e5);}
+function plural(n,w){return n+" "+w+(n===1?"":"s");}
+function calPage(R){
+  const d=isoParts($("s_asof").value);
+  if(d){$("cp_mo").textContent=MONL[d.getUTCMonth()]+" "+d.getUTCFullYear();$("cp_day").textContent=d.getUTCDate();$("cp_wk").textContent=WKD[d.getUTCDay()];}
+  else{$("cp_mo").textContent="Audit date";$("cp_day").textContent="?";$("cp_wk").textContent="write it YYYY-MM-DD";}
+  if(R===undefined)return;
+  if(!R){$("cp_tally").innerHTML='<span class="mutx">No verdict — see the banner</span>';return;}
+  const C=R.counts,bits=[];
+  if(C.lapsed)bits.push('<span class="chip LAPSED">'+C.lapsed+' lapsed</span>');
+  if(C.grace)bits.push('<span class="chip GRACE">'+C.grace+' in grace</span>');
+  if(C.red)bits.push('<span class="chip RED">'+C.red+' renew now</span>');
+  if(C.amber)bits.push('<span class="chip AMBER">'+C.amber+' coming up</span>');
+  bits.push('<span class="chip OK">'+C.ok+' ok</span>');
+  $("cp_tally").innerHTML=bits.join("");
+}
+function timeline(R){
+  const asOf=isoParts(R.settings.asOfISO);
+  const START=-120,END=180,SPAN=END-START;
+  const pct=dl=>((Math.max(START,Math.min(END,dl))-START)/SPAN*100);
+  // lanes by holder, most urgent first (order of R.items is already by days left)
+  const lanes=[],byKey=new Map();
+  for(const it of R.items){const k=it.holder.trim().toLowerCase();let L=byKey.get(k);if(!L){L={holder:it.holder,items:[]};byKey.set(k,L);lanes.push(L);}L.items.push(it);}
+  const MAXL=40, shown=lanes.slice(0,MAXL);
+  let h='<div class="axis">';
+  // month ticks
+  let d=new Date(Date.UTC(addDays(asOf,START).getUTCFullYear(),addDays(asOf,START).getUTCMonth()+1,1));
+  const endD=addDays(asOf,END);
+  while(d<=endD){const off=Math.round((d-asOf)/864e5);h+='<div class="tick" style="left:'+pct(off)+'%"><span>'+MON[d.getUTCMonth()]+(d.getUTCMonth()===0?" "+d.getUTCFullYear():"")+'</span></div>';d=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1));}
+  h+='</div><div class="lanes"><div class="zones">';
+  const g=R.settings.graceDays,rd=R.settings.redDays,am=R.settings.amberDays;
+  const z=(a,b,c)=>{const l=pct(a),r=pct(b);if(r>l)h+='<div class="zone '+c+'" style="left:'+l+'%;width:'+(r-l)+'%"></div>';};
+  z(START,-g,"z-l");z(-g,0,"z-g");z(0,rd+1,"z-r");z(rd+1,am+1,"z-a");
+  h+='<div class="today" style="left:'+pct(0)+'%"><span>Audit · '+MON[asOf.getUTCMonth()]+' '+asOf.getUTCDate()+'</span></div></div>';
+  let early=0,late=0;
+  for(const L of shown){
+    h+='<div class="lane"><div class="who" title="'+esc(L.holder)+'">'+esc(L.holder)+'</div><div class="track">';
+    const pts=L.items.map(it=>({it,x:pct(it.daysLeft),edge:it.daysLeft<START?"l":it.daysLeft>END?"r":""}));
+    pts.sort((a,b)=>a.x-b.x);
+    const lEdge=pts.filter(p=>p.edge==="l"),rEdge=pts.filter(p=>p.edge==="r"),mid=pts.filter(p=>!p.edge);
+    early+=lEdge.length;late+=rEdge.length;
+    if(lEdge.length){const w=lEdge.reduce((a,p)=>p.it.daysLeft<a.it.daysLeft?p:a);h+='<span class="dot edge '+w.it.status+'" style="left:2.2%" title="'+esc(lEdge.map(p=>p.it.credential+" · "+p.it.expires).join("\n"))+'">← '+lEdge.length+'</span>';}
+    mid.forEach((p,i)=>{
+      const next=mid[i+1];const room=(next?next.x:(rEdge.length?95:100))-p.x;
+      h+='<span class="dot '+p.it.status+'" style="left:'+p.x+'%" title="'+esc(p.it.credential+" — expires "+p.it.expires+" · "+statusLabel(p.it))+'"></span>';
+      if(room>(window.innerWidth<760?24:13))h+='<span class="dlab" style="left:'+p.x+'%">'+esc(p.it.credential)+'</span>';
+    });
+    if(rEdge.length)h+='<span class="dot edge OK" style="left:97.6%" title="'+esc(rEdge.map(p=>p.it.credential+" · "+p.it.expires).join("\n"))+'">'+rEdge.length+' →</span>';
+    h+='</div></div>';
+  }
+  h+='</div>';
+  $("tl").innerHTML=h;
+  $("n_tl").textContent=plural(lanes.length,"holder");
+  const notes=["Window: 120 days before to 180 days after the audit date."];
+  if(early)notes.push(plural(early,"credential")+" lapsed earlier than that (← markers).");
+  if(late)notes.push(plural(late,"credential")+" run past it (→ markers).");
+  if(lanes.length>MAXL)notes.push("Showing the "+MAXL+" most urgent holders; all "+lanes.length+" are in the table below.");
+  notes.push("Hover a dot for its date.");
+  $("tlnote").textContent=notes.join(" ");
+  const sc=$("tlscroll"),td=$("tl").querySelector(".today");
+  if(sc&&td&&sc.scrollWidth>sc.clientWidth){requestAnimationFrame(()=>{const x=td.getBoundingClientRect().left-sc.getBoundingClientRect().left+sc.scrollLeft;sc.scrollLeft=Math.max(0,x-sc.clientWidth*0.4);});}
+}
+function status(R){
+  const C=R.counts,sb=$("statusbanner");
+  if(C.lapsed+C.grace>0){sb.className="bad fade";$("sb_i").textContent="!";
+    $("sb_h").textContent=plural(C.lapsed+C.grace,"credential")+" past expiry right now";
+    $("sb_p").textContent=R.exposureDays+" "+dayWord(R.exposureDays)+" of lapsed coverage on the books"+(R.worst?" — the oldest is "+R.worst.holder+"'s "+R.worst.credential+", "+(-R.worst.daysLeft)+" "+dayWord(R.worst.daysLeft)+" ago.":".");}
+  else if(C.red>0){sb.className="warn fade";$("sb_i").textContent="!";
+    $("sb_h").textContent=plural(C.red,"credential")+" to renew now";$("sb_p").textContent="Nothing lapsed yet — inside the "+R.settings.redDays+"-day renew-now window.";}
+  else{sb.className="good fade";$("sb_i").textContent="✓";$("sb_h").textContent="Nothing lapsed, nothing urgent";$("sb_p").textContent="Every current credential runs past the "+R.settings.redDays+"-day renew-now window.";}
+  sb.style.display="flex";
+}
+function refRows(list){return list.map(r=>"<tr><td class=n>"+r.line+"</td><td>"+esc(r.who)+"</td><td>"+esc(r.what)+"</td><td>"+esc(r.reason)+"</td></tr>").join("")||'<tr><td colspan=4 class="none">none</td></tr>';}
+function showBanner(text,sub){$("banner").style.display="flex";$("bannertext").textContent=text;$("bannersub").textContent=sub;}
 function run(){
   const S={asOfISO:$("s_asof").value.trim(),
     redDays:Math.round(+$("s_red").value),amberDays:Math.round(+$("s_amber").value),grace:0,
     graceDays:Math.round(+$("s_grace").value)};
   delete S.grace;
   let R;
+  $("empty").style.display="none";$("trustref").style.display="none";
   try{ R=LC.audit($("csv").value,S); }
-  catch(e){ $("banner").style.display="block"; $("banner").textContent=e.message; $("out").style.display="none"; lastReport=null; window.__done=true; return; }
-  lastReport=R;
+  catch(e){ showBanner(e.message,"Fix it and press “Catch the lapses” again."); $("out").style.display="none"; lastReport=null; window.__lastResult=null; calPage(null); window.__done=true; return; }
+  lastReport=R; window.__lastResult=R;
   if(!R.recon.trusted){
-    $("banner").style.display="block"; $("banner").textContent=R.recon.banner;
+    showBanner(R.recon.banner,"Nothing is assessed — the rows it refused are listed below.");
     $("out").style.display="none";                    // nothing is assessed
+    $("trustrefT").innerHTML=refRows(R.refused);$("trustref").style.display="block";
+    calPage(null);
     window.__done=true; return;
   }
   $("banner").style.display="none"; $("out").style.display="block";
@@ -283,27 +574,41 @@ function run(){
   $("t_cal_s").textContent=R.worst?("worst: "+R.worst.credential+", "+(-R.worst.daysLeft)+" "+dayWord(R.worst.daysLeft)+" lapsed"):"nothing lapsed";
   $("itemswhy").textContent=C.kept+" current credentials, audited as of "+R.settings.asOfISO+
     " · "+C.superseded+" renewed, "+C.refused+" refused (below)";
-  $("itemT").innerHTML=R.items.map(it=>"<tr><td>"+esc(it.holder)+"</td><td>"+esc(it.credential)+
-    "</td><td>"+it.expires+"</td><td class=n>"+it.daysLeft+"</td><td><span class=\"chip "+it.status+"\">"+
+  $("n_items").textContent=plural(C.kept,"credential");
+  $("n_sup").textContent=String(C.superseded);
+  $("n_ref").textContent=String(C.refused);
+  $("itemT").innerHTML=R.items.map(it=>"<tr><td class=h>"+esc(it.holder)+"</td><td>"+esc(it.credential)+
+    "</td><td><span class=date>"+it.expires+"</span></td><td class=n>"+it.daysLeft+"</td><td><span class=\"chip "+it.status+"\">"+
     esc(statusLabel(it))+"</span></td></tr>").join("");
-  $("supT").innerHTML=R.superseded.map(s=>"<tr><td>"+esc(s.holder)+"</td><td>"+esc(s.credential)+
-    "</td><td>"+s.expires+"</td><td>renewed — current card runs to "+s.by+"</td></tr>").join("")||
-    "<tr><td colspan=4>none</td></tr>";
-  $("refT").innerHTML=R.refused.map(r=>"<tr><td class=n>"+r.line+"</td><td>"+esc(r.who)+"</td><td>"+
-    esc(r.what)+"</td><td>"+esc(r.reason)+"</td></tr>").join("")||"<tr><td colspan=4>none</td></tr>";
+  $("supT").innerHTML=R.superseded.map(s=>"<tr><td class=h>"+esc(s.holder)+"</td><td>"+esc(s.credential)+
+    "</td><td><span class=date>"+s.expires+"</span></td><td>renewed — current card runs to "+s.by+"</td></tr>").join("")||
+    '<tr><td colspan=4 class="none">none</td></tr>';
+  $("refT").innerHTML=refRows(R.refused);
   const RC=R.recon;
-  const mark=b=>b?'<span class="ok">tie</span>':'<span class="bad">BROKEN</span>';
-  $("recon").innerHTML="self-audit &mdash; rows in = current + renewed + refused: "+mark(RC.rowsTie)+
-    " &middot; statuses sum to current: "+mark(RC.countsTie)+
-    " &middot; exposure by item = exposure by holder: "+mark(RC.exposureTie)+
-    " &middot; refused share "+(RC.refusedShare_tenths/10).toFixed(1)+"%";
+  const mark=(b,t)=>b?'<span class="ok">✓ '+t+' — tie</span>':'<span class="bad">✗ '+t+' — BROKEN</span>';
+  $("recon").innerHTML=mark(RC.rowsTie,"rows in = current + renewed + refused")+
+    mark(RC.countsTie,"statuses sum to current")+
+    mark(RC.exposureTie,"exposure by item = exposure by holder")+
+    '<span class="neutral">refused share '+(RC.refusedShare_tenths/10).toFixed(1)+'%</span>';
+  status(R); timeline(R); calPage(R);
   window.__done=true;
 }
-$("go").onclick=run;
-for(const id of["s_asof","s_red","s_amber","s_grace"])$(id).addEventListener("change",()=>{if($("csv").value.trim())run();});
+function jump(){if(window.innerWidth<900){const t=$("banner").style.display==="flex"?$("banner"):$("out");if(t&&t.scrollIntoView)t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});}}
+$("go").onclick=()=>{run();jump();};
+for(const id of["s_asof","s_red","s_amber","s_grace"])$(id).addEventListener("change",()=>{if($("csv").value.trim())run();else calPage();});
+$("s_asof").addEventListener("input",()=>{if(!$("csv").value.trim())calPage();});
 $("sample").onclick=()=>{ $("csv").value=SAMPLE; $("s_asof").value="2026-11-16";
   $("s_red").value=30; $("s_amber").value=60; $("s_grace").value=0;
-  $("fict").style.display="inline-block"; run(); };
+  $("fict").style.display="inline-block";
+  $("state").textContent="✓ Kestrel Courier & Freight (sample) · "+(SAMPLE.trim().split("\n").length-1)+" rows";$("drop").classList.add("loaded");
+  run(); jump(); };
+function readFile(f){const rd=new FileReader();rd.onload=()=>{$("csv").value=rd.result;$("fict").style.display="none";
+  $("state").textContent="✓ "+f.name+" · "+Math.max(0,String(rd.result).trim().split(/\r?\n/).length-1)+" rows";$("drop").classList.add("loaded");run();jump();};rd.readAsText(f);}
+$("file").addEventListener("change",e=>{const f=e.target.files[0];if(f)readFile(f);});
+["dragenter","dragover"].forEach(ev=>$("drop").addEventListener(ev,e=>{e.preventDefault();$("drop").classList.add("over");}));
+["dragleave","drop"].forEach(ev=>$("drop").addEventListener(ev,e=>{e.preventDefault();$("drop").classList.remove("over");}));
+$("drop").addEventListener("drop",e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)readFile(f);});
+$("pastetoggle").onclick=()=>{const w=$("pastewrap");const o=w.classList.toggle("open");$("pastetoggle").setAttribute("aria-expanded",o);$("pastetoggle").textContent=o?"hide the paste box":"or paste it";if(o)$("csv").focus();};
 $("dl").onclick=()=>{
   if(!lastReport){run();} if(!lastReport)return;
   const R=lastReport;
@@ -315,8 +620,12 @@ $("dl").onclick=()=>{
     " · lapsed-coverage days: "+R.exposureDays+" · audited as of "+R.settings.asOfISO);
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));
-  a.download="lapse_catcher_audit.csv"; a.click();
+  a.download="lapse_catcher_audit.csv"; document.body.appendChild(a); a.click(); a.remove();
 };
+$("print").onclick=()=>window.print();
+$("theme").onclick=()=>{const d=document.documentElement;
+  d.dataset.theme=(d.dataset.theme==="dark"||(!d.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches))?"light":"dark";};
+calPage();
 window.__loaded=true;
 </script>
 </body></html>

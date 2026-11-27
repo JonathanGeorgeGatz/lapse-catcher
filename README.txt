@@ -19,8 +19,8 @@ WHAT'S IN THIS FOLDER
                              lapses-today counted dead)
 
 HOW TO USE IT ON YOUR OWN ROSTER
-1. Open Lapse_Catcher.html. Click "Load the sample company" to see it work.
-2. List your credentials in a CSV with columns:
+1. Open Lapse_Catcher.html. Click "Try the sample business" to see it work.
+2. List your credentials in a CSV with columns (then drop the file on the page, or paste it):
    Holder, Credential, Expires   (Expires as YYYY-MM-DD, e.g. 2027-03-14)
    Renewed a card? Add the new row and leave the old one — the page supersedes it for you.
 3. Set the audit date (it defaults to today), your renew-now window, watch window, and any
